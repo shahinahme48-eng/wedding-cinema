@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StMart Wedding Pro</title>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <style>
+        :root { --gold: #ffd700; --bg: #000; }
+        body { background: #000; color: #fff; font-family: sans-serif; margin: 0; padding-bottom: 100px; text-align: center; }
+        header { padding: 25px; border-bottom: 2px solid var(--gold); background: #111; position: sticky; top: 0; z-index: 100; }
+        #admin-panel { display: none; background: #1a1a1a; margin: 20px; padding: 20px; border-radius: 15px; border: 1px solid #333; }
+        input, select { width: 90%; padding: 12px; margin: 10px 0; border-radius: 8px; background: #000; color: #fff; border: 1px solid #444; }
+        .btn { background: var(--gold); color: #000; font-weight: bold; padding: 15px; border: none; border-radius: 8px; width: 90%; cursor: pointer; }
+        #gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; padding: 20px; }
+        .card { background: #111; border-radius: 15px; overflow: hidden; border: 1px solid #222; }
+        img { width: 100%; height: auto; display: block; }
+        .v-btn { background: linear-gradient(45deg, #111, #222); padding: 40px 20px; cursor: pointer; display: block; text-decoration: none; color: var(--gold); font-weight: bold; border-bottom: 1px solid #333; }
+        .footer { padding: 10px; display: flex; justify-content: space-between; align-items: center; background: #1a1a1a; }
+        .del-btn { background: red; color: white; border: none; padding: 5px 10px; border-radius: 5px; cursor: pointer; }
+        /* অ্যাডমিন লগইন বাটন - এটি এখন নিচেই থাকবে */
+        .login-section { margin-top: 50px; padding: 20px; border-top: 1px solid #222; }
+        #login-trigger { background: transparent; border: 1px solid #444; color: #666; padding: 10px 20px; border-radius: 20px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<header><h2 style="margin:0; color:var(--gold);">WEDDING MEMORIES</h2></header>
+
+<div id="admin-panel">
+    <h3>Upload Content</h3>
+    <select id="mType" onchange="document.getElementById('pIn').style.display=this.value=='p'?'block':'none';document.getElementById('vIn').style.display=this.value=='v'?'block':'none';">
+        <option value="p">📸 Photo (Gallery)</option>
+        <option value="v">🎥 Video (Drive Link)</option>
+    </select>
+    <div id="pIn"><input type="file" id="pFile" accept="image/*"></div>
+    <div id="vIn" style="display:none;"><input type="text" id="vUrl" placeholder="Drive Link Here"></div>
+    <button class="btn" onclick="upload()">PUBLISH NOW</button>
+</div>
+
+<div id="gallery">Connecting...</div>
+
+<div class="login-section">
+    <button id="login-trigger" onclick="login()">Admin Access</button>
+</div>
+
+<script>
+    const firebaseConfig = {
+        apiKey: "AIzaSyDoBySKGsuUnYV4VzHAqdc5Ok3RvbPLfVo",
+        authDomain: "stmart-gallery-pro.firebaseapp.com",
+        databaseURL: "https://stmart-gallery-pro-default-rtdb.firebaseio.com",
+        projectId: "stmart-gallery-pro",
+        appId: "1:685299235290:web:9ee2d6f66aa6b3faf168e3"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+    let isAd = false;
+
+    function login() {
+        if(prompt("PIN:")==="1234") {
+            isAd=true; document.getElementById('admin-panel').style.display='block';
+            document.getElementById('login-trigger').style.display='none';
+            show();
+        }
+    }
+
+    async function upload() {
+        const type = document.getElementById('mType').value;
+        if(type==='p') {
+            const file = document.getElementById('pFile').files[0];
+            const fd = new FormData(); fd.append("image", file);
+            const res = await fetch("https://api.imgbb.com/1/upload?key=5798e6c50bb0fb71fd73b0663187ce7e", {method:"POST", body:fd});
+            const data = await res.json();
+            db.ref('wedding_final').push({url:data.data.url, type:'p'});
+        } else {
+            const url = document.getElementById('vUrl').value;
+            const id = url.match(/\/d\/([^/]+)/);
+            db.ref('wedding_final').push({url:`https://drive.google.com/file/d/${id[1]}/view`, type:'v'});
+        }
+        alert("Success!");
+    }
+
+    function show() {
+        db.ref('wedding_final').on('value', s => {
+            const g = document.getElementById('gallery'); g.innerHTML="";
+            const d = s.val(); if(!d) return;
+            Object.keys(d).reverse().forEach(k => {
+                const i = d[k]; const c = document.createElement('div'); c.className='card';
+                c.innerHTML = i.type==='v' ? `<a href="${i.url}" target="_blank" class="v-btn">🎬 PLAY VIDEO</a>` : `<img src="${i.url}" onclick="window.open('${i.url}')">`;
+                c.innerHTML += `<div class="footer"><span style="color:var(--gold); font-size:12px;">4K HQ</span>${isAd?`<button class="del-btn" onclick="db.ref('wedding_final/${k}').remove()">DEL</button>`:''}</div>`;
+                g.appendChild(c);
+            });
+        });
+    }
+    show();
+</script>
+</body>
+</html>
