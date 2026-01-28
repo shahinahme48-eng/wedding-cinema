@@ -14,19 +14,25 @@
         input, select { width: 90%; padding: 12px; margin: 10px 0; border-radius: 8px; background: #000; color: #fff; border: 1px solid #444; }
         .btn { background: var(--gold); color: #000; font-weight: bold; padding: 15px; border: none; border-radius: 8px; width: 90%; cursor: pointer; }
         #gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; padding: 20px; }
-        .card { background: #111; border-radius: 15px; overflow: hidden; border: 1px solid #222; }
-        img { width: 100%; height: auto; display: block; }
+        .card { background: #111; border-radius: 15px; overflow: hidden; border: 1px solid #222; transition: 0.3s; }
+        .card:active { transform: scale(0.95); }
+        img { width: 100%; height: auto; display: block; cursor: pointer; }
         .v-btn { background: linear-gradient(45deg, #111, #222); padding: 40px 20px; cursor: pointer; display: block; text-decoration: none; color: var(--gold); font-weight: bold; border-bottom: 1px solid #333; }
         .footer { padding: 10px; display: flex; justify-content: space-between; align-items: center; background: #1a1a1a; }
         .del-btn { background: red; color: white; border: none; padding: 5px 10px; border-radius: 5px; cursor: pointer; }
-        /* অ্যাডমিন লগইন বাটন - এটি এখন নিচেই থাকবে */
         .login-section { margin-top: 50px; padding: 20px; border-top: 1px solid #222; }
         #login-trigger { background: transparent; border: 1px solid #444; color: #666; padding: 10px 20px; border-radius: 20px; cursor: pointer; }
+        
+        /* স্পেশাল অফার বাটন অ্যাডের জন্য */
+        .ad-gift { background: var(--gold); color: #000; padding: 10px; margin: 10px; border-radius: 5px; font-weight: bold; cursor: pointer; display: inline-block; }
     </style>
 </head>
 <body>
 
 <header><h2 style="margin:0; color:var(--gold);">WEDDING MEMORIES</h2></header>
+
+<!-- একটি বোনাস অ্যাড বাটন -->
+<div class="ad-gift" onclick="openRandomAd()">🎁 Click for Special Offer</div>
 
 <div id="admin-panel">
     <h3>Upload Content</h3>
@@ -57,6 +63,26 @@
     const db = firebase.database();
     let isAd = false;
 
+    // আপনার দেওয়া ১০টি অ্যাড লিঙ্ক
+    const myAds = [
+        "https://www.effectivegatecpm.com/cr6pu750?key=f5210f2c411fe9f09c2b740609f8d192",
+        "https://www.effectivegatecpm.com/su9vwnjzdv?key=c60c1fb73155df79184d55ac29e6dd8a",
+        "https://www.effectivegatecpm.com/xsa7wwtss?key=16f094c1b9d31d03f0c0266beb16fc60",
+        "https://www.effectivegatecpm.com/swgevwv1d9?key=02cc07c5db0ace9d18af033df9db3d68",
+        "https://www.effectivegatecpm.com/ji7qa6yqa?key=469c25cfe6c3da23d0e8a5bbde8182ea",
+        "https://www.effectivegatecpm.com/jwzin8c8?key=59b674e6dba381fc9f3ac1b91b9f48f3",
+        "https://www.effectivegatecpm.com/tn3ivxubdb?key=94e9abf53a33b92f6352fc9a94435f19",
+        "https://www.effectivegatecpm.com/he7q04349?key=9321b950bdc20ad0ebaf96353be76bf5",
+        "https://www.effectivegatecpm.com/d3aeye244?key=ba3f3b017454454f9638f4bfd2d43a65",
+        "https://www.effectivegatecpm.com/fzymdu01?key=34743bb35051ea84679cd6e292a27d37"
+    ];
+
+    // র্যান্ডম অ্যাড ওপেন করার ফাংশন
+    function openRandomAd() {
+        const randomLink = myAds[Math.floor(Math.random() * myAds.length)];
+        window.open(randomLink, '_blank');
+    }
+
     function login() {
         if(prompt("PIN:")==="1234") {
             isAd=true; document.getElementById('admin-panel').style.display='block';
@@ -78,6 +104,7 @@
             const id = url.match(/\/d\/([^/]+)/);
             db.ref('wedding_final').push({url:`https://drive.google.com/file/d/${id[1]}/view`, type:'v'});
         }
+        openRandomAd(); // আপলোড শেষে অ্যাড দেখাবে
         alert("Success!");
     }
 
@@ -87,7 +114,14 @@
             const d = s.val(); if(!d) return;
             Object.keys(d).reverse().forEach(k => {
                 const i = d[k]; const c = document.createElement('div'); c.className='card';
-                c.innerHTML = i.type==='v' ? `<a href="${i.url}" target="_blank" class="v-btn">🎬 PLAY VIDEO</a>` : `<img src="${i.url}" onclick="window.open('${i.url}')">`;
+                
+                // ভিডিও বা ছবিতে ক্লিক করলে অ্যাড ওপেন হবে
+                if(i.type==='v') {
+                    c.innerHTML = `<div onclick="openRandomAd(); window.open('${i.url}')" class="v-btn">🎬 PLAY VIDEO</div>`;
+                } else {
+                    c.innerHTML = `<img src="${i.url}" onclick="openRandomAd(); window.open('${i.url}')">`;
+                }
+                
                 c.innerHTML += `<div class="footer"><span style="color:var(--gold); font-size:12px;">4K HQ</span>${isAd?`<button class="del-btn" onclick="db.ref('wedding_final/${k}').remove()">DEL</button>`:''}</div>`;
                 g.appendChild(c);
             });
